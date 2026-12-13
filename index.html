@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yalda Stage Soundboard</title>
+  <!-- Load Tailwind CSS for mobile-first responsive layout and styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font for high legibility on stage -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            stage: {
+              bg: '#09090d',
+              surface: '#12131c',
+              card: '#191b27',
+              cardHover: '#222536',
+              border: '#2b2f45',
+              pomegranate: '#e11d48',
+              pomegranateGlow: 'rgba(225, 29, 72, 0.35)',
+              gold: '#f59e0b',
+              emerald: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Prevent accidental pull-to-refresh or text selection while tapping rapidly during a show */
+    html, body {
+      background-color: #09090d;
+      color: #f8fafc;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Custom range slider for stage-friendly master and per-cue volume control */
+    input[type="range"].stage-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: #25283a;
+      outline: none;
+    }
+
+    input[type="range"].stage-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 3px solid #09090d;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      cursor: pointer;
+    }
+
+    input[type="range"].stage-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 3px solid #09090d;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      cursor: pointer;
+    }
+
+    /* Subtle pulse animation for actively playing cues */
+    @keyframes activeCuePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.65), 0 10px 25px -5px rgba(16, 185, 129, 0.25);
+      }
+      50% {
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.95), 0 10px 30px -3px rgba(16, 185, 129, 0.4);
+      }
+    }
+
+    .cue-playing {
+      animation: activeCuePulse 1.8s infinite ease-in-out;
+      border-color: #10b981 !important;
+      background-color: #102621 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-stage-bg text-slate-100 antialiased selection:bg-stage-pomegranate selection:text-white">
+
+  <!-- Top Stage Control Bar -->
+  <header class="sticky top-0 z-30 bg-stage-surface/95 backdrop-blur-md border-b border-stage-border px-3 py-3 sm:px-6">
+    <div class="max-w-6xl mx-auto flex flex-col gap-3">
+      <!-- Title & Primary Emergency Stop / Fade Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-950/50 shrink-0">
+            <!-- Stage Sound Icon -->
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">
+              Yalda Stage Soundboard
+            </h1>
+            <p id="statusBanner" class="text-xs text-slate-400 truncate">
+              Ready • Tap any cue pad to trigger audio
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Add Cue, Load MP3s, Fade All, Stop All -->
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+          <button
+            id="openAddCueBtn"
+            type="button"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-stage-card hover:bg-stage-cardHover active:scale-[0.98] border border-stage-border text-sm font-semibold text-amber-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add Cue</span>
+          </button>
+
+          <label
+            for="bulkLoadFilesInput"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-[0.98] border border-emerald-500/40 text-sm font-bold text-emerald-300 transition cursor-pointer"
+            title="Select start.mp3, knock.mp3, Door.mp3, Night.mp3, and Anar.mp3 from your phone at once"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Load MP3s</span>
+            <input id="bulkLoadFilesInput" type="file" accept="audio/*" multiple class="hidden" />
+          </label>
+
+          <button
+            id="fadeAllBtn"
+            type="button"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-[0.98] border border-amber-500/40 text-sm font-bold text-amber-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+            </svg>
+            <span>Fade All</span>
+          </button>
+
+          <button
+            id="stopAllBtn"
+            type="button"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-sm font-extrabold text-white shadow-lg shadow-rose-950/60 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+            <span>STOP ALL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Master Volume & Safe Stop Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-stage-border/70">
+        <div class="flex items-center gap-3 flex-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">Master Vol</span>
+          <input
+            id="masterVolumeSlider"
+            type="range"
+            min="0"
+            max="100"
+            value="85"
+            class="stage-slider flex-1"
+          />
+          <span id="masterVolumeValue" class="text-sm font-mono font-bold text-amber-300 w-12 text-right shrink-0">
+            85%
+          </span>
+        </div>
+
+        <!-- Tap Guard Toggle to prevent accidental stage bumps -->
+        <div class="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0 border-t sm:border-t-0 border-stage-border/60">
+          <span class="text-xs text-slate-400">
+            Grouped by show scene • Built-in synth fallback active
+          </span>
+          <button
+            id="tapGuardBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-stage-border bg-stage-surface hover:bg-stage-cardHover text-slate-200 transition cursor-pointer shrink-0"
+            title="Requires double-tap on playing cues to stop them"
+          >
+            <span id="tapGuardDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Safe Stop: <strong id="tapGuardLabel">ON</strong></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Notification Banner (replaces alert/confirm) -->
+  <div id="toastContainer" class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-3 empty:pt-0"></div>
+
+  <!-- Main Scene-Separated Cue Pad Grid -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-4 sm:px-6 sm:py-6">
+    <div id="cueGrid" class="space-y-7">
+      <!-- Scene sections and cue cards rendered dynamically via JavaScript -->
+    </div>
+
+    <!-- Helpful Footer Note on Scenes, Google Drive & Local Storage -->
+    <section class="mt-8 rounded-2xl bg-stage-surface border border-stage-border p-4 sm:p-5 text-xs sm:text-sm text-slate-400 space-y-2">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="font-bold text-slate-200 flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Scene Order &amp; 1-Tap Offline Playback</span>
+        </h2>
+        <button
+          id="resetDefaultsBtn"
+          type="button"
+          class="text-xs font-semibold text-rose-400 hover:text-rose-300 underline underline-offset-4 cursor-pointer"
+        >
+          Reset Default Cues
+        </button>
+      </div>
+      <p class="leading-relaxed">
+        <strong>Default Scenes:</strong> <strong>Scene 1</strong> has <strong>Start</strong>, <strong>Knock</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">knock.mp3</code>, repeats 2x by default), and <strong>Door</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Door.mp3</code>), <strong>Scene 2</strong> has <strong>Night</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Night.mp3</code>), and <strong>Scene 3</strong> has <strong>Anar</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Anar.mp3</code>).
+      </p>
+      <p class="leading-relaxed text-emerald-300/90">
+        <strong>1-Tap Fix (Saved Offline on Your Phone):</strong> Download your MP3s from your <a href="https://drive.google.com/drive/folders/1w0T29WOJDfcC8_406s5IAfkShTm0yaOp?usp=drive_link" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline hover:text-amber-200">Yalda Drive Folder</a> once, then tap <strong>Load MP3s</strong> at the top. Files are saved inside your browser's offline storage for instant <strong>1-tap play</strong>, seamless <strong>looping</strong>, per-cue <strong>fade toggles</strong>, and individual <strong>Cue Vol</strong> sliders.
+      </p>
+    </section>
+  </main>
+
+  <!-- Add / Edit Cue Modal -->
+  <div
+    id="cueModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="w-full max-w-lg rounded-2xl bg-stage-surface border border-stage-border shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-stage-border bg-stage-card">
+        <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-white">Edit Cue</h3>
+        <button
+          id="closeModalBtn"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-stage-surface hover:bg-stage-cardHover flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+          aria-label="Close modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="cueForm" class="p-5 space-y-4">
+        <input type="hidden" id="editCueId" />
+
+        <!-- Cue Label & Show Scene -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="cueLabelInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Cue Label
+            </label>
+            <input
+              id="cueLabelInput"
+              type="text"
+              required
+              maxlength="42"
+              placeholder="e.g., Door, Knock, Night, Anar"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm sm:text-base"
+            />
+          </div>
+
+          <div>
+            <label for="cueSceneInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Scene #
+            </label>
+            <input
+              id="cueSceneInput"
+              type="number"
+              min="1"
+              max="99"
+              required
+              value="1"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white focus:outline-none focus:border-amber-400 text-sm sm:text-base"
+            />
+          </div>
+        </div>
+
+        <!-- Cue Icon / Category Preset -->
+        <div>
+          <label for="cueIconSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Stage Icon &amp; Synth Fallback
+          </label>
+          <select
+            id="cueIconSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white focus:outline-none focus:border-amber-400 text-sm sm:text-base"
+          >
+            <option value="door">🚪 Door / Knock (One-Shot)</option>
+            <option value="night">🌙 Night Ambience (Crickets / Breeze)</option>
+            <option value="wind">💨 Wind / Winter Storm</option>
+            <option value="sting">🎭 Dramatic Sting / Tension</option>
+            <option value="chime">🔔 Chime / Applause / Bell</option>
+            <option value="custom">🎵 Custom Audio Track</option>
+          </select>
+        </div>
+
+        <!-- Audio Source URL (Google Drive or Direct Link) -->
+        <div>
+          <label for="cueUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Google Drive Share Link or Direct Audio URL
+          </label>
+          <input
+            id="cueUrlInput"
+            type="url"
+            placeholder="https://drive.google.com/file/d/.../view or https://.../sound.mp3"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm"
+          />
+          <p class="mt-1 text-xs text-slate-400">
+            Make sure the Google Drive file permission is set to <em>Anyone with the link can view</em>.
+          </p>
+        </div>
+
+        <!-- Local Device File Picker -->
+        <div>
+          <label for="cueFileInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Or Pick Audio File From Phone
+          </label>
+          <input
+            id="cueFileInput"
+            type="file"
+            accept="audio/*"
+            class="block w-full text-xs sm:text-sm text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 bg-stage-bg border border-stage-border rounded-xl p-1.5 cursor-pointer"
+          />
+          <p id="selectedFileName" class="mt-1 text-xs text-emerald-400 hidden"></p>
+        </div>
+
+        <!-- Loop Toggle & Per-Cue Volume -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <label class="flex items-center justify-between p-3 rounded-xl bg-stage-bg border border-stage-border cursor-pointer">
+            <div>
+              <span class="block text-sm font-semibold text-white">Loop Cue</span>
+              <span class="block text-xs text-slate-400">Great for night/wind</span>
+            </div>
+            <input
+              id="cueLoopCheckbox"
+              type="checkbox"
+              class="w-5 h-5 accent-amber-500 rounded cursor-pointer"
+            />
+          </label>
+
+          <div class="p-3 rounded-xl bg-stage-bg border border-stage-border">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-300 mb-1.5">
+              <span>CUE LEVEL</span>
+              <span id="cueGainLabel" class="font-mono text-amber-300">100%</span>
+            </div>
+            <input
+              id="cueGainSlider"
+              type="range"
+              min="10"
+              max="120"
+              value="100"
+              class="stage-slider w-full"
+            />
+          </div>
+        </div>
+
+        <!-- Modal Footer Buttons -->
+        <div class="flex items-center justify-between gap-2.5 pt-3 border-t border-stage-border">
+          <button
+            id="deleteCueBtn"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/70 text-xs sm:text-sm font-bold text-rose-300 transition cursor-pointer"
+          >
+            Delete Cue
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="cancelModalBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-stage-card hover:bg-stage-cardHover border border-stage-border text-xs sm:text-sm font-semibold text-slate-300 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-xs sm:text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-950/50 transition cursor-pointer"
+            >
+              Save Cue
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'yalda_stage_soundboard_cues_v5';
+    const PREFS_KEY = 'yalda_stage_soundboard_prefs_v5';
+
+    const DEFAULT_CUES = [
+      {
+        id: 'cue-start',
+        number: '01',
+        scene: 1,
+        label: 'Start',
+        fileNameHint: 'start.mp3',
+        icon: 'chime',
+        url: 'https://drive.google.com/file/d/142698kgQp2a4gGtMHyisD6rfUH91qD9r/view?usp=drivesdk',
+        loop: false,
+        repeatCount: 1,
+        fadeEnabled: true,
+        gain: 100,
+      },
+      {
+        id: 'cue-1',
+        number: '02',
+        scene: 1,
+        label: 'Knock',
+        fileNameHint: 'knock.mp3',
+        icon: 'door',
+        url: 'https://drive.google.com/file/d/1SNRJdS-PVMXo6aUFBfEg9SU48BoomQeo/view?usp=drive_link',
+        loop: false,
+        repeatCount: 2,
+        fadeEnabled: false,
+        gain: 120,
+      },
+      {
+        id: 'cue-door',
+        number: '03',
+        scene: 1,
+        label: 'Door',
+        fileNameHint: 'Door.mp3',
+        icon: 'door',
+        url: 'https://drive.google.com/file/d/1FJoNNlur6Qyx33SizPo8qSkMsaCsn5VO/view?usp=drivesdk',
+        loop: false,
+        repeatCount: 1,
+        fadeEnabled: false,
+        gain: 100,
+      },
+      {
+        id: 'cue-2',
+        number: '04',
+        scene: 2,
+        label: 'Night',
+        fileNameHint: 'Night.mp3',
+        icon: 'night',
+        url: 'https://drive.google.com/file/d/10AujUQVouvtR3NkAOb0GlwBm72XPl7hF/view?usp=drive_link',
+        loop: true,
+        repeatCount: 1,
+        fadeEnabled: true,
+        gain: 80,
+      },
+      {
+        id: 'cue-star',
+        number: '05',
+        scene: 2,
+        label: 'Star',
+        fileNameHint: 'Star.mp3',
+        icon: 'chime',
+        url: 'https://drive.google.com/file/d/13yobY1QYYo1venmcbFQU1CSVlpCd1fJF/view?usp=drivesdk',
+        loop: false,
+        repeatCount: 1,
+        fadeEnabled: true,
+        gain: 100,
+      },
+      {
+        id: 'cue-3',
+        number: '06',
+        scene: 3,
+        label: 'Anar',
+        fileNameHint: 'Anar.mp3',
+        icon: 'custom',
+        url: 'https://drive.google.com/file/d/16pCy0Idu9-9aXF-VQKwbeBX3dPVsMhjk/view?usp=drive_link',
+        loop: false,
+        repeatCount: 1,
+        fadeEnabled: true,
+        gain: 100,
+      },
+    ];
+
+    let cues = [];
+    let prefs = {
+      masterVolume: 85,
+      safeStop: true,
+    };
+
+    const sessionFileUrls = new Map();
+    const sessionFileNames = new Map();
+
+    const AUDIO_DB_NAME = 'yalda_soundboard_audio_db';
+    const AUDIO_STORE_NAME = 'cue_files';
+
+    function cloneDefaultCues() {
+      if (typeof structuredClone === 'function') {
+        return structuredClone(DEFAULT_CUES);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CUES));
+    }
+
+    function openAudioDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = indexedDB.open(AUDIO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+            db.createObjectStore(AUDIO_STORE_NAME, { keyPath: 'cueId' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistAudioFile(cueId, file) {
+      try {
+        const db = await openAudioDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+          tx.objectStore(AUDIO_STORE_NAME).put({
+            cueId,
+            name: file.name,
+            blob: file,
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function deletePersistedAudioFile(cueId) {
+      try {
+        const db = await openAudioDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+          tx.objectStore(AUDIO_STORE_NAME).delete(cueId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function restorePersistedAudioFiles() {
+      try {
+        const db = await openAudioDb();
+        const records = await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+
+        records.forEach((rec) => {
+          if (rec && rec.cueId && rec.blob) {
+            if (sessionFileUrls.has(rec.cueId)) {
+              URL.revokeObjectURL(sessionFileUrls.get(rec.cueId));
+            }
+            sessionFileUrls.set(rec.cueId, URL.createObjectURL(rec.blob));
+            sessionFileNames.set(rec.cueId, rec.name || 'Saved Audio');
+            cueStatuses.set(rec.cueId, 'local');
+          }
+        });
+        renderGrid();
+      } catch (_) {}
+    }
+
+    const activePlayers = new Map();
+    const cueStatuses = new Map();
+    const embeddedDriveCues = new Set();
+    const lastTapTimestamps = new Map();
+
+    const statusBanner = document.getElementById('statusBanner');
+    const cueGrid = document.getElementById('cueGrid');
+    const toastContainer = document.getElementById('toastContainer');
+    const masterVolumeSlider = document.getElementById('masterVolumeSlider');
+    const masterVolumeValue = document.getElementById('masterVolumeValue');
+    const tapGuardBtn = document.getElementById('tapGuardBtn');
+    const tapGuardDot = document.getElementById('tapGuardDot');
+    const tapGuardLabel = document.getElementById('tapGuardLabel');
+    const openAddCueBtn = document.getElementById('openAddCueBtn');
+    const fadeAllBtn = document.getElementById('fadeAllBtn');
+    const stopAllBtn = document.getElementById('stopAllBtn');
+    const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+    const bulkLoadFilesInput = document.getElementById('bulkLoadFilesInput');
+
+    const cueModal = document.getElementById('cueModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cancelModalBtn = document.getElementById('cancelModalBtn');
+    const cueForm = document.getElementById('cueForm');
+    const editCueId = document.getElementById('editCueId');
+    const cueLabelInput = document.getElementById('cueLabelInput');
+    const cueSceneInput = document.getElementById('cueSceneInput');
+    const cueIconSelect = document.getElementById('cueIconSelect');
+    const cueUrlInput = document.getElementById('cueUrlInput');
+    const cueFileInput = document.getElementById('cueFileInput');
+    const selectedFileName = document.getElementById('selectedFileName');
+    const cueLoopCheckbox = document.getElementById('cueLoopCheckbox');
+    const cueGainSlider = document.getElementById('cueGainSlider');
+    const cueGainLabel = document.getElementById('cueGainLabel');
+    const deleteCueBtn = document.getElementById('deleteCueBtn');
+
+    let audioCtx = null;
+
+    function getAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCueIconEmoji(iconKey) {
+      const icons = {
+        door: '🚪',
+        night: '🌙',
+        wind: '💨',
+        sting: '🎭',
+        chime: '🔔',
+        custom: '🎵',
+      };
+      return icons[iconKey] || '🎵';
+    }
+
+    function getDefaultRepeatCount(cue) {
+      if (typeof cue?.repeatCount === 'number' && cue.repeatCount >= 1) {
+        return cue.repeatCount;
+      }
+      if (cue?.id === 'cue-1' || (cue?.label || '').toLowerCase() === 'knock') {
+        return 2;
+      }
+      return 1;
+    }
+
+    function renumberCues(list) {
+      return list.map((cue, idx) => ({
+        ...cue,
+        scene: Math.max(1, parseInt(cue.scene, 10) || 1),
+        repeatCount: getDefaultRepeatCount(cue),
+        number: String(idx + 1).padStart(2, '0'),
+      }));
+    }
+
+    function getEffectiveVolume(cueGain = 100) {
+      const master = Math.max(0, Math.min(1, (prefs.masterVolume ?? 85) / 100));
+      const gain = Math.max(0, Math.min(1.5, (cueGain ?? 100) / 100));
+      return Math.max(0, Math.min(1, master * gain));
+    }
+
+    function updateStatusBanner() {
+      if (!statusBanner) return;
+      const playingCount = activePlayers.size;
+      if (playingCount > 0) {
+        const names = Array.from(activePlayers.keys())
+          .map((id) => cues.find((c) => c.id === id)?.label)
+          .filter(Boolean);
+        statusBanner.textContent = `Playing (${playingCount}): ${names.join(', ')}`;
+        statusBanner.className = 'text-xs text-emerald-300 font-semibold truncate';
+      } else if (embeddedDriveCues.size > 0) {
+        statusBanner.textContent = `Drive embed active (${embeddedDriveCues.size}) • Tap Load MP3s for 1-tap play & loop`;
+        statusBanner.className = 'text-xs text-amber-300 truncate';
+      } else {
+        statusBanner.textContent = 'Ready • Tap any cue pad to trigger audio';
+        statusBanner.className = 'text-xs text-slate-400 truncate';
+      }
+    }
+
+    function updateSafeStopUi() {
+      if (!tapGuardLabel || !tapGuardDot) return;
+      if (prefs.safeStop) {
+        tapGuardLabel.textContent = 'ON';
+        tapGuardDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else {
+        tapGuardLabel.textContent = 'OFF';
+        tapGuardDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }
+
+    function showToast(message, variant = 'info') {
+      if (!toastContainer) return;
+      const styles = {
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200',
+        info: 'bg-stage-card border-stage-border text-slate-200',
+      };
+      const cls = styles[variant] || styles.info;
+      toastContainer.innerHTML = `
+        <div class="rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 shadow-lg ${cls}">
+          <span>${escapeHtml(message)}</span>
+          <button
+            type="button"
+            onclick="this.parentElement.remove()"
+            class="text-xs opacity-75 hover:opacity-100 font-bold cursor-pointer"
+            aria-label="Dismiss message"
+          >✕</button>
+        </div>
+      `;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cues));
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const savedPrefs = localStorage.getItem(PREFS_KEY);
+        if (savedPrefs) {
+          const parsedPrefs = JSON.parse(savedPrefs);
+          prefs = {
+            masterVolume: typeof parsedPrefs.masterVolume === 'number' ? parsedPrefs.masterVolume : 85,
+            safeStop: typeof parsedPrefs.safeStop === 'boolean' ? parsedPrefs.safeStop : true,
+          };
+        }
+      } catch (_) {}
+
+      try {
+        const savedCues = localStorage.getItem(STORAGE_KEY);
+        if (savedCues) {
+          const parsedCues = JSON.parse(savedCues);
+          if (Array.isArray(parsedCues) && parsedCues.length > 0) {
+            cues = renumberCues(parsedCues);
+          } else {
+            cues = cloneDefaultCues();
+          }
+        } else {
+          cues = cloneDefaultCues();
+        }
+      } catch (_) {
+        cues = cloneDefaultCues();
+      }
+
+      if (masterVolumeSlider) {
+        masterVolumeSlider.value = prefs.masterVolume;
+      }
+      if (masterVolumeValue) {
+        masterVolumeValue.textContent = `${prefs.masterVolume}%`;
+      }
+      updateSafeStopUi();
+      updateStatusBanner();
+    }
+
+    function extractGoogleDriveFileId(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return null;
+      const trimmed = rawUrl.trim();
+      const patterns = [
+        /\/file\/d\/([a-zA-Z0-9_-]+)/,
+        /[?&]id=([a-zA-Z0-9_-]+)/,
+        /\/d\/([a-zA-Z0-9_-]+)/,
+      ];
+      for (const regex of patterns) {
+        const match = trimmed.match(regex);
+        if (match && match[1]) {
+          return match[1];
+        }
+      }
+      return null;
+    }
+
+    function getCandidateUrls(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return [];
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return [];
+
+      const driveId = extractGoogleDriveFileId(trimmed);
+      if (driveId) {
+        return [
+          `https://drive.usercontent.google.com/download?id=${driveId}&export=download`,
+          `https://docs.google.com/uc?export=download&id=${driveId}`,
+          `https://drive.google.com/uc?export=download&id=${driveId}`,
+        ];
+      }
+      return [trimmed];
+    }
+
+    function startSynthesizedCue(cue) {
+      const ctx = getAudioContext();
+      let stopped = false;
+      let fadeTimer = null;
+      let loopTimer = null;
+      let pulsesCompleted = 0;
+      const maxOneShotPulses = getDefaultRepeatCount(cue);
+
+      const gainNode = ctx ? ctx.createGain() : null;
+      if (gainNode && ctx) {
+        gainNode.gain.setValueAtTime(getEffectiveVolume(cue.gain) * 0.35, ctx.currentTime);
+        gainNode.connect(ctx.destination);
+      }
+
+      const triggerPulse = () => {
+        if (stopped || !ctx || !gainNode) return;
+        pulsesCompleted += 1;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+
+          if (cue.icon === 'door') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(135, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+            env.gain.setValueAtTime(1, now);
+            env.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(env);
+            env.connect(gainNode);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } else if (cue.icon === 'night') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(640, now + 0.6);
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.linearRampToValueAtTime(0.35, now + 0.25);
+            env.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+            osc.connect(env);
+            env.connect(gainNode);
+            osc.start(now);
+            osc.stop(now + 0.95);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(330, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+            env.gain.setValueAtTime(0.6, now);
+            env.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            osc.connect(env);
+            env.connect(gainNode);
+            osc.start(now);
+            osc.stop(now + 0.4);
+          }
+        } catch (_) {}
+      };
+
+      const scheduleNext = () => {
+        if (stopped) return;
+        clearTimeout(loopTimer);
+        if (cue.loop) {
+          const intervalMs = cue.icon === 'door' ? 750 : 1200;
+          loopTimer = setTimeout(() => {
+            if (!stopped && cue.loop) {
+              triggerPulse();
+              scheduleNext();
+            }
+          }, intervalMs);
+        } else if (pulsesCompleted < maxOneShotPulses) {
+          const gapMs = cue.icon === 'door' ? 420 : 800;
+          loopTimer = setTimeout(() => {
+            if (!stopped && !cue.loop) {
+              triggerPulse();
+              scheduleNext();
+            }
+          }, gapMs);
+        } else {
+          loopTimer = setTimeout(() => {
+            if (!stopped && !cue.loop) {
+              stopFn();
+            }
+          }, cue.icon === 'door' ? 450 : 900);
+        }
+      };
+
+      cueStatuses.set(cue.id, 'playing');
+      updateStatusBanner();
+      renderGrid();
+      triggerPulse();
+      scheduleNext();
+
+      const stopFn = () => {
+        stopped = true;
+        clearInterval(fadeTimer);
+        clearTimeout(loopTimer);
+        try {
+          if (gainNode) gainNode.disconnect();
+        } catch (_) {}
+        activePlayers.delete(cue.id);
+        cueStatuses.set(cue.id, sessionFileUrls.has(cue.id) ? 'local' : (cue.url ? 'ready' : undefined));
+        updateStatusBanner();
+        renderGrid();
+      };
+
+      const fadeFn = (durationMs = 1500) => {
+        if (stopped || !gainNode || !ctx) {
+          stopFn();
+          return;
+        }
+        clearInterval(fadeTimer);
+        const startGain = gainNode.gain.value;
+        const steps = 20;
+        const stepTime = durationMs / steps;
+        let currentStep = 0;
+
+        fadeTimer = setInterval(() => {
+          currentStep += 1;
+          const ratio = Math.max(0, 1 - currentStep / steps);
+          try {
+            gainNode.gain.setValueAtTime(startGain * ratio, ctx.currentTime);
+          } catch (_) {}
+          if (currentStep >= steps || stopped) {
+            clearInterval(fadeTimer);
+            stopFn();
+          }
+        }, stepTime);
+      };
+
+      const setVolume = () => {
+        if (!stopped && gainNode && ctx) {
+          try {
+            gainNode.gain.setValueAtTime(getEffectiveVolume(cue.gain) * 0.35, ctx.currentTime);
+          } catch (_) {}
+        }
+      };
+
+      const setLoop = (loopEnabled) => {
+        cue.loop = Boolean(loopEnabled);
+        if (!stopped) {
+          scheduleNext();
+        }
+      };
+
+      activePlayers.set(cue.id, {
+        type: 'synth',
+        stopFn,
+        fadeFn,
+        setVolume,
+        setLoop,
+      });
+    }
+
+    function startHtmlAudioCue(cue) {
+      const localUrl = sessionFileUrls.get(cue.id);
+      const candidates = localUrl ? [localUrl] : getCandidateUrls(cue.url);
+      if (!candidates || candidates.length === 0) {
+        return false;
+      }
+
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.loop = false;
+      audio.volume = getEffectiveVolume(cue.gain);
+
+      let stopped = false;
+      let fadeTimer = null;
+      let candidateIdx = 0;
+      let playsCompleted = 0;
+      const targetPlays = getDefaultRepeatCount(cue);
+
+      if (!localUrl) {
+        cueStatuses.set(cue.id, 'loading');
+        updateStatusBanner();
+        renderGrid();
+      }
+
+      const cleanup = () => {
+        clearInterval(fadeTimer);
+        activePlayers.delete(cue.id);
+        cueStatuses.set(cue.id, localUrl ? 'local' : 'ready');
+        updateStatusBanner();
+        renderGrid();
+      };
+
+      const restartFromBeginning = () => {
+        if (stopped) return;
+        try {
+          audio.currentTime = 0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              audio.src = candidates[candidateIdx];
+              audio.load();
+              audio.play().catch(() => cleanup());
+            });
+          }
+        } catch (_) {
+          cleanup();
+        }
+      };
+
+      audio.addEventListener('canplay', () => {
+        if (stopped) return;
+        if (cueStatuses.get(cue.id) === 'loading') {
+          cueStatuses.set(cue.id, 'ready');
+          renderGrid();
+        }
+      });
+
+      audio.addEventListener('playing', () => {
+        if (stopped) return;
+        cueStatuses.set(cue.id, 'playing');
+        updateStatusBanner();
+        renderGrid();
+      });
+
+      audio.addEventListener('ended', () => {
+        if (stopped) return;
+        playsCompleted += 1;
+        if (cue.loop || playsCompleted < targetPlays) {
+          restartFromBeginning();
+        } else {
+          cleanup();
+        }
+      });
+
+      audio.addEventListener('error', () => {
+        if (stopped) return;
+        candidateIdx += 1;
+        if (candidateIdx < candidates.length) {
+          audio.src = candidates[candidateIdx];
+          audio.load();
+          audio.play().catch(() => {});
+        } else {
+          const driveId = extractGoogleDriveFileId(cue.url);
+          if (driveId) {
+            embeddedDriveCues.add(cue.id);
+            cueStatuses.set(cue.id, 'embed');
+            activePlayers.delete(cue.id);
+            updateStatusBanner();
+            renderGrid();
+            showToast(`Google Drive blocked direct 1-tap audio for "${cue.label}". Tap Load MP3s at the top to save your MP3s offline for 1-tap play & looping!`, 'error');
+          } else {
+            cueStatuses.set(cue.id, 'error');
+            activePlayers.delete(cue.id);
+            updateStatusBanner();
+            renderGrid();
+            showToast(`Could not stream "${cue.label}". Playing built-in synth fallback.`, 'error');
+            startSynthesizedCue(cue);
+          }
+        }
+      });
+
+      const tryLoadCandidate = () => {
+        if (stopped) return;
+        if (candidateIdx >= candidates.length) {
+          const driveId = extractGoogleDriveFileId(cue.url);
+          if (driveId) {
+            embeddedDriveCues.add(cue.id);
+            cueStatuses.set(cue.id, 'embed');
+            activePlayers.delete(cue.id);
+            updateStatusBanner();
+            renderGrid();
+            showToast(`Google Drive blocked direct 1-tap audio for "${cue.label}". Tap Load MP3s at the top to save your MP3s offline for 1-tap play & looping!`, 'error');
+          } else {
+            cueStatuses.set(cue.id, 'error');
+            activePlayers.delete(cue.id);
+            updateStatusBanner();
+            renderGrid();
+            showToast(`Could not stream "${cue.label}". Playing built-in synth fallback.`, 'error');
+            startSynthesizedCue(cue);
+          }
+          return;
+        }
+
+        audio.src = candidates[candidateIdx];
+        audio.load();
+        audio.play().catch(() => {});
+      };
+
+      tryLoadCandidate();
+
+      const stopFn = () => {
+        stopped = true;
+        clearInterval(fadeTimer);
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch (_) {}
+        cleanup();
+      };
+
+      const fadeFn = (durationMs = 1500) => {
+        if (stopped) return;
+        clearInterval(fadeTimer);
+        const startVol = audio.volume;
+        const steps = 20;
+        const stepTime = durationMs / steps;
+        let currentStep = 0;
+
+        fadeTimer = setInterval(() => {
+          currentStep += 1;
+          const ratio = Math.max(0, 1 - currentStep / steps);
+          audio.volume = startVol * ratio;
+          if (currentStep >= steps || stopped) {
+            clearInterval(fadeTimer);
+            stopFn();
+          }
+        }, stepTime);
+      };
+
+      const setVolume = () => {
+        if (!stopped) {
+          audio.volume = getEffectiveVolume(cue.gain);
+        }
+      };
+
+      const setLoop = (loopEnabled) => {
+        audio.loop = false;
+        cue.loop = Boolean(loopEnabled);
+      };
+
+      activePlayers.set(cue.id, {
+        type: 'audio',
+        stopFn,
+        fadeFn,
+        setVolume,
+        setLoop,
+      });
+
+      return true;
+    }
+
+    function stopCue(cueId) {
+      const player = activePlayers.get(cueId);
+      if (player && typeof player.stopFn === 'function') {
+        player.stopFn();
+      }
+      if (embeddedDriveCues.has(cueId)) {
+        embeddedDriveCues.delete(cueId);
+        cueStatuses.set(cueId, 'ready');
+        renderGrid();
+      }
+    }
+
+    function fadeCue(cueId, durationMs = 1500) {
+      const player = activePlayers.get(cueId);
+      if (!player) return;
+      if (typeof player.fadeFn === 'function') {
+        player.fadeFn(durationMs);
+      } else if (typeof player.stopFn === 'function') {
+        player.stopFn();
+      }
+    }
+
+    function stopAllCues() {
+      const ids = Array.from(activePlayers.keys());
+      ids.forEach((id) => stopCue(id));
+      if (embeddedDriveCues.size > 0) {
+        embeddedDriveCues.clear();
+        renderGrid();
+      }
+      updateStatusBanner();
+    }
+
+    function fadeAllCues(durationMs = 1500) {
+      const ids = Array.from(activePlayers.keys());
+      if (ids.length === 0) {
+        showToast('No active cues to fade out.', 'info');
+        return;
+      }
+      ids.forEach((id) => fadeCue(id, durationMs));
+      showToast('Fading out active cues...', 'info');
+    }
+
+    function toggleCueLoop(cueId) {
+      const cue = cues.find((c) => c.id === cueId);
+      if (!cue) return;
+      cue.loop = !cue.loop;
+      const player = activePlayers.get(cueId);
+      if (player && typeof player.setLoop === 'function') {
+        player.setLoop(cue.loop);
+      }
+      saveState();
+      renderGrid();
+      showToast(`"${cue.label}" loop ${cue.loop ? 'enabled' : 'disabled'}.`, 'info');
+    }
+
+    function toggleCueFade(cueId) {
+      const cue = cues.find((c) => c.id === cueId);
+      if (!cue) return;
+      const isFadeEnabled = cue.fadeEnabled !== false;
+      const nextEnabled = !isFadeEnabled;
+      cue.fadeEnabled = nextEnabled;
+      saveState();
+
+      if (nextEnabled && activePlayers.has(cueId)) {
+        fadeCue(cueId, 1500);
+        renderGrid();
+        showToast(`Fading out "${cue.label}" (Fade ON)...`, 'info');
+      } else {
+        renderGrid();
+        showToast(`"${cue.label}" fade ${nextEnabled ? 'enabled' : 'disabled'}.`, 'info');
+      }
+    }
+
+    function setCueGain(cueId, nextGain) {
+      const cue = cues.find((c) => c.id === cueId);
+      if (!cue) return;
+      const clampedGain = Math.max(0, Math.min(120, Number(nextGain) || 0));
+      cue.gain = clampedGain;
+
+      const labelEl = document.getElementById(`cardGainLabel-${cue.id}`);
+      if (labelEl) {
+        labelEl.textContent = `${clampedGain}%`;
+      }
+
+      const player = activePlayers.get(cueId);
+      if (player && typeof player.setVolume === 'function') {
+        player.setVolume();
+      }
+      saveState();
+    }
+
+    function handleCuePadTap(cueId) {
+      const cue = cues.find((c) => c.id === cueId);
+      if (!cue) return;
+
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      if (activePlayers.has(cueId)) {
+        if (prefs.safeStop) {
+          const now = Date.now();
+          const prevTap = lastTapTimestamps.get(cueId) || 0;
+          if (now - prevTap < 900) {
+            lastTapTimestamps.delete(cueId);
+            stopCue(cueId);
+            showToast(`Stopped "${cue.label}".`, 'info');
+          } else {
+            lastTapTimestamps.set(cueId, now);
+            showToast(`Tap "${cue.label}" again quickly to stop (Safe Stop ON).`, 'info');
+          }
+        } else {
+          stopCue(cueId);
+        }
+        return;
+      }
+
+      const startedHtml = startHtmlAudioCue(cue);
+      if (!startedHtml) {
+        startSynthesizedCue(cue);
+      }
+    }
+
+    function openCueModal(cueId = null) {
+      cueFileInput.value = '';
+      selectedFileName.textContent = '';
+      selectedFileName.classList.add('hidden');
+
+      if (cueId) {
+        const cue = cues.find((c) => c.id === cueId);
+        if (!cue) return;
+        modalTitle.textContent = `Edit Cue ${cue.number}`;
+        editCueId.value = cue.id;
+        cueLabelInput.value = cue.label;
+        cueSceneInput.value = cue.scene || 1;
+        cueIconSelect.value = cue.icon || 'custom';
+        cueUrlInput.value = cue.url || '';
+        cueLoopCheckbox.checked = Boolean(cue.loop);
+        cueGainSlider.value = cue.gain ?? 100;
+        cueGainLabel.textContent = `${cueGainSlider.value}%`;
+        deleteCueBtn.classList.remove('hidden');
+
+        if (sessionFileNames.has(cue.id)) {
+          selectedFileName.textContent = `Loaded file: ${sessionFileNames.get(cue.id)}`;
+          selectedFileName.classList.remove('hidden');
+        }
+      } else {
+        const nextNum = String(cues.length + 1).padStart(2, '0');
+        modalTitle.textContent = `Add Cue ${nextNum}`;
+        editCueId.value = '';
+        cueLabelInput.value = '';
+        cueSceneInput.value = 1;
+        cueIconSelect.value = 'custom';
+        cueUrlInput.value = '';
+        cueLoopCheckbox.checked = false;
+        cueGainSlider.value = 100;
+        cueGainLabel.textContent = '100%';
+        deleteCueBtn.classList.add('hidden');
+      }
+
+      cueModal.classList.remove('hidden');
+      cueModal.classList.add('flex');
+      cueLabelInput.focus();
+    }
+
+    function closeCueModal() {
+      cueModal.classList.add('hidden');
+      cueModal.classList.remove('flex');
+    }
+
+    function getStatusBadgeHtml(cue) {
+      const status = cueStatuses.get(cue.id);
+      if (activePlayers.has(cue.id) || status === 'playing') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>PLAYING
+        </span>`;
+      }
+      if (status === 'loading') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          LOADING...
+        </span>`;
+      }
+      if (status === 'local') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+          LOCAL READY
+        </span>`;
+      }
+      if (status === 'embed') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          DRIVE EMBED
+        </span>`;
+      }
+      if (status === 'error') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/40">
+          STREAM ERROR
+        </span>`;
+      }
+      if (cue.url) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          DRIVE LINK
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700/60 text-slate-300 border border-slate-600/50">
+        SYNTH CUE
+      </span>`;
+    }
+
+    function renderCueCard(cue) {
+      const isPlaying = activePlayers.has(cue.id);
+      const fileName = sessionFileNames.get(cue.id);
+      const driveId = !fileName ? extractGoogleDriveFileId(cue.url) : null;
+      const showEmbed = embeddedDriveCues.has(cue.id) && driveId;
+      const isFadeEnabled = cue.fadeEnabled !== false;
+      const repeatCount = getDefaultRepeatCount(cue);
+
+      return `
+        <article class="rounded-2xl bg-stage-card border border-stage-border p-4 flex flex-col justify-between gap-3.5 transition ${isPlaying ? 'cue-playing' : 'hover:border-slate-600'}">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-stage-surface border border-stage-border flex items-center justify-center text-xs font-extrabold font-mono text-amber-300 shrink-0">
+                  ${escapeHtml(cue.number)}
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-lg font-extrabold text-white truncate">${escapeHtml(cue.label)}</h3>
+                  <p class="text-xs text-slate-400 truncate">
+                    ${fileName ? `Local: ${escapeHtml(fileName)}` : (cue.url ? 'Google Drive / Audio URL' : 'Built-in Synth Sound')}
+                  </p>
+                </div>
+              </div>
+              <div class="shrink-0">
+                ${getStatusBadgeHtml(cue)}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="handleCuePadTap('${cue.id}')"
+              class="w-full py-5 px-4 rounded-xl font-extrabold text-base tracking-wide flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer ${
+                isPlaying
+                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-950/50'
+                  : 'bg-stage-surface hover:bg-stage-cardHover text-white border border-stage-border'
+              }"
+            >
+              <span>${getCueIconEmoji(cue.icon)}</span>
+              <span>${isPlaying ? (prefs.safeStop ? 'PLAYING (2x TAP STOP)' : 'PLAYING (TAP STOP)') : 'TAP TO PLAY'}</span>
+            </button>
+
+            ${showEmbed ? `
+              <div class="mt-3 rounded-xl overflow-hidden border border-amber-500/40 bg-black">
+                <iframe
+                  src="https://drive.google.com/file/d/${driveId}/preview"
+                  class="w-full h-20 border-0"
+                  allow="autoplay"
+                  title="${escapeHtml(cue.label)} Google Drive Player"
+                ></iframe>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="rounded-xl bg-stage-surface/90 border border-stage-border/80 px-3 py-2">
+            <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              <span>Cue Vol</span>
+              <span id="cardGainLabel-${cue.id}" class="font-mono text-amber-300">${cue.gain ?? 100}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="120"
+              value="${cue.gain ?? 100}"
+              oninput="setCueGain('${cue.id}', this.value)"
+              aria-label="${escapeHtml(cue.label)} volume"
+              class="stage-slider w-full"
+            />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-stage-border/70">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onclick="toggleCueLoop('${cue.id}')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                  cue.loop
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-stage-surface text-slate-400 border-stage-border hover:text-slate-200'
+                }"
+              >
+                ${cue.loop ? 'LOOP ON' : (repeatCount > 1 ? `2X REPEAT` : 'ONE-SHOT')}
+              </button>
+
+              <button
+                type="button"
+                onclick="toggleCueFade('${cue.id}')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                  isFadeEnabled
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-stage-surface text-slate-400 border-stage-border hover:text-slate-200'
+                }"
+                title="${isFadeEnabled ? 'Fade enabled (tap to toggle; fades active cue)' : 'Fade disabled (tap to enable)'}"
+              >
+                ${isFadeEnabled ? 'FADE ON' : 'FADE OFF'}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onclick="openCueModal('${cue.id}')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stage-surface hover:bg-stage-cardHover text-slate-300 border border-stage-border transition cursor-pointer"
+            >
+              Edit
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderGrid() {
+      if (!cueGrid) return;
+      if (!Array.isArray(cues) || cues.length === 0) {
+        cueGrid.innerHTML = `<div class="rounded-2xl bg-stage-surface border border-stage-border p-8 text-center space-y-3">
+          <p class="text-slate-300 font-semibold">No cues configured yet.</p>
+          <button type="button" onclick="openCueModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm cursor-pointer">
+            + Add Your First Cue
+          </button>
+        </div>`;
+        return;
+      }
+
+      const sceneMap = new Map();
+      cues.forEach((cue) => {
+        const sceneNum = Math.max(1, parseInt(cue.scene, 10) || 1);
+        if (!sceneMap.has(sceneNum)) {
+          sceneMap.set(sceneNum, []);
+        }
+        sceneMap.get(sceneNum).push(cue);
+      });
+
+      const sortedScenes = Array.from(sceneMap.keys()).sort((a, b) => a - b);
+
+      cueGrid.innerHTML = sortedScenes.map((sceneNum) => {
+        const sceneCues = sceneMap.get(sceneNum) || [];
+        return `
+          <section class="rounded-2xl bg-stage-surface/65 border border-stage-border p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stage-border/80">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  Scene ${sceneNum}
+                </span>
+                <h2 class="text-sm sm:text-base font-bold text-white">
+                  ${sceneCues.map((c) => escapeHtml(c.label)).join(' • ')}
+                </h2>
+              </div>
+              <span class="text-xs font-mono text-slate-400">
+                ${sceneCues.length} ${sceneCues.length === 1 ? 'cue' : 'cues'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+              ${sceneCues.map((cue) => renderCueCard(cue)).join('')}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    openAddCueBtn.addEventListener('click', () => openCueModal(null));
+    closeModalBtn.addEventListener('click', closeCueModal);
+    cancelModalBtn.addEventListener('click', closeCueModal);
+
+    cueModal.addEventListener('click', (e) => {
+      if (e.target === cueModal) {
+        closeCueModal();
+      }
+    });
+
+    stopAllBtn.addEventListener('click', () => {
+      stopAllCues();
+      showToast('Stopped all cues.', 'info');
+    });
+
+    fadeAllBtn.addEventListener('click', () => {
+      fadeAllCues(1500);
+    });
+
+    masterVolumeSlider.addEventListener('input', () => {
+      prefs.masterVolume = Number(masterVolumeSlider.value);
+      masterVolumeValue.textContent = `${prefs.masterVolume}%`;
+      activePlayers.forEach((player) => {
+        if (typeof player.setVolume === 'function') {
+          player.setVolume();
+        }
+      });
+      saveState();
+    });
+
+    tapGuardBtn.addEventListener('click', () => {
+      prefs.safeStop = !prefs.safeStop;
+      updateSafeStopUi();
+      renderGrid();
+      saveState();
+    });
+
+    cueGainSlider.addEventListener('input', () => {
+      cueGainLabel.textContent = `${cueGainSlider.value}%`;
+    });
+
+    cueFileInput.addEventListener('change', () => {
+      const file = cueFileInput.files && cueFileInput.files[0];
+      if (file) {
+        selectedFileName.textContent = `Selected: ${file.name}`;
+        selectedFileName.classList.remove('hidden');
+      } else {
+        selectedFileName.textContent = '';
+        selectedFileName.classList.add('hidden');
+      }
+    });
+
+    bulkLoadFilesInput.addEventListener('change', () => {
+      const files = Array.from(bulkLoadFilesInput.files || []);
+      if (files.length === 0) return;
+
+      let matchedCount = 0;
+      files.forEach((file) => {
+        const lowerName = file.name.toLowerCase();
+        let targetCue = null;
+
+        if (lowerName.includes('start')) {
+          targetCue = cues.find((c) => c.id === 'cue-start') || cues.find((c) => c.label.toLowerCase().includes('start'));
+        } else if (lowerName.includes('knock')) {
+          targetCue = cues.find((c) => c.id === 'cue-1') || cues.find((c) => c.label.toLowerCase().includes('knock'));
+        } else if (lowerName.includes('door')) {
+          targetCue = cues.find((c) => c.id === 'cue-door') || cues.find((c) => c.label.toLowerCase().includes('door'));
+        } else if (lowerName.includes('night')) {
+          targetCue = cues.find((c) => c.id === 'cue-2') || cues.find((c) => c.label.toLowerCase().includes('night'));
+        } else if (lowerName.includes('star')) {
+          targetCue = cues.find((c) => c.id === 'cue-star') || cues.find((c) => c.label.toLowerCase().includes('star'));
+        } else if (lowerName.includes('anar')) {
+          targetCue = cues.find((c) => c.id === 'cue-3') || cues.find((c) => c.label.toLowerCase().includes('anar'));
+        }
+
+        if (!targetCue) {
+          targetCue = cues[matchedCount] || null;
+        }
+
+        if (targetCue) {
+          if (sessionFileUrls.has(targetCue.id)) {
+            URL.revokeObjectURL(sessionFileUrls.get(targetCue.id));
+          }
+          sessionFileUrls.set(targetCue.id, URL.createObjectURL(file));
+          sessionFileNames.set(targetCue.id, file.name);
+          cueStatuses.set(targetCue.id, 'local');
+          embeddedDriveCues.delete(targetCue.id);
+          persistAudioFile(targetCue.id, file);
+          matchedCount += 1;
+        }
+      });
+
+      renderGrid();
+      showToast(`Saved ${matchedCount} MP3 file(s) offline! Now 1-tap play, looping, and fade work natively.`, 'success');
+      bulkLoadFilesInput.value = '';
+    });
+
+    cueForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = editCueId.value || `cue-${Date.now()}`;
+      const label = cueLabelInput.value.trim() || 'Untitled Cue';
+      const scene = Math.max(1, parseInt(cueSceneInput.value, 10) || 1);
+      const icon = cueIconSelect.value || 'custom';
+      const url = cueUrlInput.value.trim();
+      const loop = Boolean(cueLoopCheckbox.checked);
+      const gain = Number(cueGainSlider.value) || 100;
+
+      const existingIdx = cues.findIndex((c) => c.id === id);
+      const updatedCue = {
+        id,
+        number: existingIdx >= 0 ? cues[existingIdx].number : String(cues.length + 1).padStart(2, '0'),
+        scene,
+        label,
+        icon,
+        url,
+        loop,
+        repeatCount: existingIdx >= 0 ? getDefaultRepeatCount(cues[existingIdx]) : (label.toLowerCase() === 'knock' ? 2 : 1),
+        fadeEnabled: existingIdx >= 0 ? cues[existingIdx].fadeEnabled : true,
+        gain,
+      };
+
+      if (existingIdx >= 0) {
+        cues[existingIdx] = updatedCue;
+      } else {
+        cues.push(updatedCue);
+      }
+
+      const file = cueFileInput.files && cueFileInput.files[0];
+      if (file) {
+        if (sessionFileUrls.has(id)) {
+          URL.revokeObjectURL(sessionFileUrls.get(id));
+        }
+        sessionFileUrls.set(id, URL.createObjectURL(file));
+        sessionFileNames.set(id, file.name);
+        cueStatuses.set(id, 'local');
+        persistAudioFile(id, file);
+      }
+
+      cues = renumberCues(cues);
+      saveState();
+      renderGrid();
+      closeCueModal();
+      showToast(`Saved cue "${label}" in Scene ${scene}.`, 'success');
+    });
+
+    deleteCueBtn.addEventListener('click', () => {
+      const id = editCueId.value;
+      if (!id) return;
+      stopCue(id);
+      if (sessionFileUrls.has(id)) {
+        URL.revokeObjectURL(sessionFileUrls.get(id));
+        sessionFileUrls.delete(id);
+        sessionFileNames.delete(id);
+      }
+      deletePersistedAudioFile(id);
+      cues = renumberCues(cues.filter((c) => c.id !== id));
+      saveState();
+      renderGrid();
+      closeCueModal();
+      showToast('Cue deleted.', 'info');
+    });
+
+    resetDefaultsBtn.addEventListener('click', () => {
+      stopAllCues();
+      cues = cloneDefaultCues();
+      cues.forEach((cue) => {
+        if (!sessionFileUrls.has(cue.id)) {
+          cueStatuses.delete(cue.id);
+        }
+      });
+      embeddedDriveCues.clear();
+      saveState();
+      renderGrid();
+      showToast('Reset to default Yalda cues (Scene 1: Start, Knock [2x, 120% Vol], Door • Scene 2: Night • Scene 3: Anar).', 'info');
+    });
+
+    loadState();
+    renderGrid();
+    restorePersistedAudioFiles();
+  </script>
+</body>
+</html>
