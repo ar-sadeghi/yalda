@@ -136,7 +136,7 @@
           <label
             for="bulkLoadFilesInput"
             class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-[0.98] border border-emerald-500/40 text-sm font-bold text-emerald-300 transition cursor-pointer"
-            title="Select start.mp3, knock.mp3, Door.mp3, Night.mp3, and Anar.mp3 from your phone at once"
+            title="Select Start.mp3, Knock.mp3, Door.mp3, Night.mp3, Star.mp3, and Anar.mp3 from your phone at once"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -232,7 +232,7 @@
         </button>
       </div>
       <p class="leading-relaxed">
-        <strong>Default Scenes:</strong> <strong>Scene 1</strong> has <strong>Start</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./start.mp3</code>), <strong>Knock</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./knock.mp3</code>, repeats 2x by default), and <strong>Door</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Door.mp3</code>), <strong>Scene 2</strong> has <strong>Night</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Night.mp3</code>) and <strong>Star</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Star.mp3</code>), and <strong>Scene 3</strong> has <strong>Anar</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Anar.mp3</code>).
+        <strong>Default Scenes:</strong> <strong>Scene 1</strong> has <strong>Start</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Start.mp3</code>), <strong>Knock</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Knock.mp3</code>, repeats 2x by default), and <strong>Door</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Door.mp3</code>), <strong>Scene 2</strong> has <strong>Night</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Night.mp3</code>) and <strong>Star</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Star.mp3</code>), and <strong>Scene 3</strong> has <strong>Anar</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Anar.mp3</code>).
       </p>
       <p class="leading-relaxed text-emerald-300/90">
         <strong>Hosted &amp; Offline Ready:</strong> Upload <code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">index.html</code> alongside your 6 MP3 files in the same folder on GitHub Pages for instant <strong>1-tap play</strong>, seamless <strong>looping</strong>, per-cue <strong>fade toggles</strong>, and individual <strong>Cue Vol</strong> sliders—or tap <strong>Load MP3s</strong> to override any cue from your phone.
@@ -324,11 +324,11 @@
           <input
             id="cueUrlInput"
             type="text"
-            placeholder="./knock.mp3 or https://.../sound.mp3"
+            placeholder="./Knock.mp3 or https://.../sound.mp3"
             class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm"
           />
           <p class="mt-1 text-xs text-slate-400">
-            Use a relative filename like <code class="text-amber-300/90">./knock.mp3</code> (case-sensitive on GitHub!) or a direct audio link.
+            Use a relative filename like <code class="text-amber-300/90">./Knock.mp3</code> (case-sensitive on GitHub!) or a direct audio link.
           </p>
         </div>
 
@@ -407,8 +407,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'yalda_stage_soundboard_cues_v6';
-    const PREFS_KEY = 'yalda_stage_soundboard_prefs_v6';
+    const STORAGE_KEY = 'yalda_stage_soundboard_cues_v7';
+    const PREFS_KEY = 'yalda_stage_soundboard_prefs_v7';
 
     const DEFAULT_CUES = [
       {
@@ -416,9 +416,9 @@
         number: '01',
         scene: 1,
         label: 'Start',
-        fileNameHint: 'start.mp3',
+        fileNameHint: 'Start.mp3',
         icon: 'chime',
-        url: './start.mp3',
+        url: './Start.mp3',
         loop: false,
         repeatCount: 1,
         fadeEnabled: true,
@@ -429,9 +429,9 @@
         number: '02',
         scene: 1,
         label: 'Knock',
-        fileNameHint: 'knock.mp3',
+        fileNameHint: 'Knock.mp3',
         icon: 'door',
-        url: './knock.mp3',
+        url: './Knock.mp3',
         loop: false,
         repeatCount: 2,
         fadeEnabled: false,
