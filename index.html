@@ -232,10 +232,10 @@
         </button>
       </div>
       <p class="leading-relaxed">
-        <strong>Default Scenes:</strong> <strong>Scene 1</strong> has <strong>Start</strong>, <strong>Knock</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">knock.mp3</code>, repeats 2x by default), and <strong>Door</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Door.mp3</code>), <strong>Scene 2</strong> has <strong>Night</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Night.mp3</code>), and <strong>Scene 3</strong> has <strong>Anar</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">Anar.mp3</code>).
+        <strong>Default Scenes:</strong> <strong>Scene 1</strong> has <strong>Start</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./start.mp3</code>), <strong>Knock</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./knock.mp3</code>, repeats 2x by default), and <strong>Door</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Door.mp3</code>), <strong>Scene 2</strong> has <strong>Night</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Night.mp3</code>) and <strong>Star</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Star.mp3</code>), and <strong>Scene 3</strong> has <strong>Anar</strong> (<code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">./Anar.mp3</code>).
       </p>
       <p class="leading-relaxed text-emerald-300/90">
-        <strong>1-Tap Fix (Saved Offline on Your Phone):</strong> Download your MP3s from your <a href="https://drive.google.com/drive/folders/1w0T29WOJDfcC8_406s5IAfkShTm0yaOp?usp=drive_link" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline hover:text-amber-200">Yalda Drive Folder</a> once, then tap <strong>Load MP3s</strong> at the top. Files are saved inside your browser's offline storage for instant <strong>1-tap play</strong>, seamless <strong>looping</strong>, per-cue <strong>fade toggles</strong>, and individual <strong>Cue Vol</strong> sliders.
+        <strong>Hosted &amp; Offline Ready:</strong> Upload <code class="text-amber-300/90 bg-stage-card px-1.5 py-0.5 rounded">index.html</code> alongside your 6 MP3 files in the same folder on GitHub Pages for instant <strong>1-tap play</strong>, seamless <strong>looping</strong>, per-cue <strong>fade toggles</strong>, and individual <strong>Cue Vol</strong> sliders—or tap <strong>Load MP3s</strong> to override any cue from your phone.
       </p>
     </section>
   </main>
@@ -316,19 +316,19 @@
           </select>
         </div>
 
-        <!-- Audio Source URL (Google Drive or Direct Link) -->
+        <!-- Audio Source URL (Relative Path, Google Drive, or Direct Link) -->
         <div>
           <label for="cueUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Google Drive Share Link or Direct Audio URL
+            Audio File Path (Relative) or Direct URL
           </label>
           <input
             id="cueUrlInput"
-            type="url"
-            placeholder="https://drive.google.com/file/d/.../view or https://.../sound.mp3"
+            type="text"
+            placeholder="./knock.mp3 or https://.../sound.mp3"
             class="w-full px-3.5 py-2.5 rounded-xl bg-stage-bg border border-stage-border text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm"
           />
           <p class="mt-1 text-xs text-slate-400">
-            Make sure the Google Drive file permission is set to <em>Anyone with the link can view</em>.
+            Use a relative filename like <code class="text-amber-300/90">./knock.mp3</code> (case-sensitive on GitHub!) or a direct audio link.
           </p>
         </div>
 
@@ -407,8 +407,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'yalda_stage_soundboard_cues_v5';
-    const PREFS_KEY = 'yalda_stage_soundboard_prefs_v5';
+    const STORAGE_KEY = 'yalda_stage_soundboard_cues_v6';
+    const PREFS_KEY = 'yalda_stage_soundboard_prefs_v6';
 
     const DEFAULT_CUES = [
       {
@@ -418,7 +418,7 @@
         label: 'Start',
         fileNameHint: 'start.mp3',
         icon: 'chime',
-        url: 'https://drive.google.com/file/d/142698kgQp2a4gGtMHyisD6rfUH91qD9r/view?usp=drivesdk',
+        url: './start.mp3',
         loop: false,
         repeatCount: 1,
         fadeEnabled: true,
@@ -431,7 +431,7 @@
         label: 'Knock',
         fileNameHint: 'knock.mp3',
         icon: 'door',
-        url: 'https://drive.google.com/file/d/1SNRJdS-PVMXo6aUFBfEg9SU48BoomQeo/view?usp=drive_link',
+        url: './knock.mp3',
         loop: false,
         repeatCount: 2,
         fadeEnabled: false,
@@ -444,7 +444,7 @@
         label: 'Door',
         fileNameHint: 'Door.mp3',
         icon: 'door',
-        url: 'https://drive.google.com/file/d/1FJoNNlur6Qyx33SizPo8qSkMsaCsn5VO/view?usp=drivesdk',
+        url: './Door.mp3',
         loop: false,
         repeatCount: 1,
         fadeEnabled: false,
@@ -457,7 +457,7 @@
         label: 'Night',
         fileNameHint: 'Night.mp3',
         icon: 'night',
-        url: 'https://drive.google.com/file/d/10AujUQVouvtR3NkAOb0GlwBm72XPl7hF/view?usp=drive_link',
+        url: './Night.mp3',
         loop: true,
         repeatCount: 1,
         fadeEnabled: true,
@@ -470,7 +470,7 @@
         label: 'Star',
         fileNameHint: 'Star.mp3',
         icon: 'chime',
-        url: 'https://drive.google.com/file/d/13yobY1QYYo1venmcbFQU1CSVlpCd1fJF/view?usp=drivesdk',
+        url: './Star.mp3',
         loop: false,
         repeatCount: 1,
         fadeEnabled: true,
@@ -483,7 +483,7 @@
         label: 'Anar',
         fileNameHint: 'Anar.mp3',
         icon: 'custom',
-        url: 'https://drive.google.com/file/d/16pCy0Idu9-9aXF-VQKwbeBX3dPVsMhjk/view?usp=drive_link',
+        url: './Anar.mp3',
         loop: false,
         repeatCount: 1,
         fadeEnabled: true,
@@ -803,6 +803,22 @@
           `https://drive.google.com/uc?export=download&id=${driveId}`,
         ];
       }
+
+      // If a relative filename is used (e.g. ./Door.mp3), also try lowercase/capitalized variants as fallback
+      const match = trimmed.match(/^(\.\/)?([^/?#]+\.mp3)$/i);
+      if (match) {
+        const prefix = match[1] || './';
+        const file = match[2];
+        const lower = file.toLowerCase();
+        const capitalized = file.charAt(0).toUpperCase() + file.slice(1).toLowerCase();
+        return Array.from(new Set([
+          trimmed,
+          `${prefix}${file}`,
+          `${prefix}${lower}`,
+          `${prefix}${capitalized}`,
+        ]));
+      }
+
       return [trimmed];
     }
 
@@ -1338,8 +1354,9 @@
         </span>`;
       }
       if (cue.url) {
+        const isRelative = cue.url.startsWith('./') || !/^https?:\/\//i.test(cue.url);
         return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
-          DRIVE LINK
+          ${isRelative ? escapeHtml(cue.url.replace(/^\.\//, '')) : 'AUDIO LINK'}
         </span>`;
       }
       return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700/60 text-slate-300 border border-slate-600/50">
@@ -1354,6 +1371,7 @@
       const showEmbed = embeddedDriveCues.has(cue.id) && driveId;
       const isFadeEnabled = cue.fadeEnabled !== false;
       const repeatCount = getDefaultRepeatCount(cue);
+      const isRelativeUrl = cue.url && (cue.url.startsWith('./') || !/^https?:\/\//i.test(cue.url));
 
       return `
         <article class="rounded-2xl bg-stage-card border border-stage-border p-4 flex flex-col justify-between gap-3.5 transition ${isPlaying ? 'cue-playing' : 'hover:border-slate-600'}">
@@ -1366,7 +1384,7 @@
                 <div class="min-w-0">
                   <h3 class="text-lg font-extrabold text-white truncate">${escapeHtml(cue.label)}</h3>
                   <p class="text-xs text-slate-400 truncate">
-                    ${fileName ? `Local: ${escapeHtml(fileName)}` : (cue.url ? 'Google Drive / Audio URL' : 'Built-in Synth Sound')}
+                    ${fileName ? `Local: ${escapeHtml(fileName)}` : (cue.url ? (isRelativeUrl ? `Hosted file: ${escapeHtml(cue.url)}` : 'Audio URL') : 'Built-in Synth Sound')}
                   </p>
                 </div>
               </div>
